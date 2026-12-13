@@ -455,6 +455,17 @@ def reports():
 
 with app.app_context():
     init_db()
+    with get_connection() as db:
+        needs_initial_schedule = (
+            db.execute("SELECT COUNT(*) FROM timetable").fetchone()[0] == 0
+            and db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0] > 0
+            and db.execute("SELECT COUNT(*) FROM student_groups").fetchone()[0] > 0
+        )
+    if needs_initial_schedule:
+        try:
+            generate_schedule()
+        except SchedulingError as exc:
+            app.logger.warning("Initial timetable generation failed: %s", exc)
 
 
 if __name__ == "__main__":
