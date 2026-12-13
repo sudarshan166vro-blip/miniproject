@@ -2,13 +2,13 @@
 {% block title %}Reports{% endblock %}{% block breadcrumb %}Reports{% endblock %}
 {% block content %}
 <div class="page-heading"><div><h1>Reports</h1><p>Counts derived from the current timetable and classroom records.</p></div><button class="button secondary" type="button" data-print>Print reports</button></div>
-<dl class="summary-list report-summary"><div><dt>Scheduled lectures</dt><dd>{{ lecture_count }}</dd></div><div><dt>Available classrooms</dt><dd>{{ available_rooms }}</dd></div></dl>
+<dl class="summary-list report-summary"><div><dt>Scheduled lectures</dt><dd>{{ lecture_count }}</dd></div><div><dt>Available classrooms</dt><dd>{{ available_rooms }}</dd></div><div><dt>Available classroom slots</dt><dd>{{ available_slots }}</dd></div></dl>
 <section class="content-section">
   <div class="section-heading"><h2>Classroom utilization</h2></div>
-  {% if rooms %}<div class="table-wrap"><table><thead><tr><th>ROOM</th><th>CAPACITY</th><th>SCHEDULED CLASSES THIS WEEK</th></tr></thead><tbody>{% for room in rooms %}<tr><td>{{ room.room_number }}</td><td>{{ room.capacity }}</td><td>{{ room.lectures }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No classroom records are available.</p>{% endif %}
+  {% if rooms %}<div class="table-wrap"><table><thead><tr><th>ROOM</th><th>CAPACITY</th><th>SCHEDULED CLASSES</th><th>WEEKLY UTILIZATION</th></tr></thead><tbody>{% for room in rooms %}<tr><td>{{ room.room_number }}</td><td>{{ room.capacity }}</td><td>{{ room.lectures }}</td><td><progress max="{{ weekly_slot_capacity }}" value="{{ room.lectures }}" aria-label="{{ room.room_number }} utilization"></progress>{{ (room.lectures * 100 / weekly_slot_capacity)|round(1) }}%</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No classroom records are available.</p>{% endif %}
 </section>
 <section class="content-section">
   <div class="section-heading"><h2>Faculty workload</h2></div>
-  {% if faculty %}<div class="table-wrap"><table><thead><tr><th>FACULTY</th><th>DEPARTMENT</th><th>SCHEDULED CLASSES THIS WEEK</th></tr></thead><tbody>{% for person in faculty %}<tr><td>{{ person.name }}</td><td>{{ person.department }}</td><td>{{ person.lectures }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No faculty records are available.</p>{% endif %}
+  {% if faculty %}<div class="table-wrap"><table><thead><tr><th>FACULTY</th><th>DEPARTMENT</th><th>SCHEDULED CLASSES THIS WEEK</th></tr></thead><tbody>{% for person in faculty %}<tr><td>{{ person.name }}</td><td>{{ person.department }}</td><td><progress max="{{ max_workload }}" value="{{ person.lectures }}" aria-label="{{ person.name }} workload"></progress>{{ person.lectures }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No faculty records are available.</p>{% endif %}
 </section>
 {% endblock %}

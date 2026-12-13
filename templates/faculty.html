@@ -8,13 +8,23 @@
       <label>Faculty ID<input name="faculty_code" required value="{{ editing.faculty_code if editing else '' }}" placeholder="e.g. FAC-105"></label>
       <label>Full name<input name="name" required value="{{ editing.name if editing else '' }}" placeholder="Faculty name"></label>
       <label>Department<input name="department" required value="{{ editing.department if editing else '' }}" placeholder="e.g. Computer Science"></label>
-      <fieldset class="availability-field"><legend>Available weekdays</legend><div class="check-grid">{% for day in days %}<label class="check-label"><input type="checkbox" name="availability" value="{{ day }}" {% if (editing and day in selected_days) or (not editing and day in days) %}checked{% endif %}><span>{{ day[:3] }}</span></label>{% endfor %}</div><small>No selected days means unavailable for scheduling.</small></fieldset>
+      {% macro period_matrix(field_name, title, selected, all_by_default) %}
+      <fieldset class="availability-field"><legend>{{ title }}</legend>
+        <div class="table-wrap period-table-wrap"><table class="period-table"><thead><tr><th>DAY</th>{% for slot in slots %}<th>{{ slot }}</th>{% endfor %}</tr></thead><tbody>
+          {% for day in days %}<tr><th>{{ day }}</th>{% for slot in slots %}{% set value = day ~ ':' ~ loop.index0 %}<td><label class="period-checkbox"><input type="checkbox" name="{{ field_name }}" value="{{ value }}" {% if value in selected or (all_by_default and not editing) %}checked{% endif %}><span class="sr-only">{{ day }} {{ slot }}</span></label></td>{% endfor %}</tr>{% endfor %}
+        </tbody></table></div>
+      </fieldset>
+      {% endmacro %}
+      {{ period_matrix('availability', 'Available teaching periods', selected_availability|default([]), true) }}
+      <details class="preference-details"><summary>Preferred teaching periods (optional)</summary>
+        {{ period_matrix('preferred_periods', 'Preferred periods', selected_preferences|default([]), false) }}
+      </details>
       <div class="form-actions"><button class="button primary" type="submit">{{ 'Save changes' if editing else 'Add faculty' }}</button>{% if editing %}<a class="button secondary" href="{{ url_for('faculty') }}">Cancel</a>{% endif %}</div>
     </form>
   </section>
 </details>
 <section class="content-section">
   <div class="section-heading"><h2>Faculty records <span class="record-count">{{ faculty|length }}</span></h2></div>
-  {% if faculty %}<div class="table-wrap"><table><thead><tr><th>NAME</th><th>FACULTY ID</th><th>DEPARTMENT</th><th>AVAILABILITY</th><th>ACTIONS</th></tr></thead><tbody>{% for person in faculty %}<tr><td>{{ person.name }}</td><td>{{ person.faculty_code }}</td><td>{{ person.department }}</td><td>{{ person.availability_days or 'Unavailable' }}</td><td class="actions"><a class="button secondary small-button" href="{{ url_for('faculty_edit', faculty_id=person.id) }}">Edit</a><form method="post" action="{{ url_for('faculty_delete', faculty_id=person.id) }}" data-confirm="Delete {{ person.name }}?"><button class="button danger small-button" type="submit">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No faculty records yet.</p>{% endif %}
+  {% if faculty %}<div class="table-wrap"><table><thead><tr><th>NAME</th><th>FACULTY ID</th><th>DEPARTMENT</th><th>ASSIGNED SUBJECTS</th><th>AVAILABILITY</th><th>WEEKLY WORKLOAD</th><th>ACTIONS</th></tr></thead><tbody>{% for person in faculty %}<tr><td>{{ person.name }}</td><td>{{ person.faculty_code }}</td><td>{{ person.department }}</td><td>{{ person.subjects or '—' }}</td><td>{{ person.availability_days or 'Unavailable' }}</td><td>{{ person.weekly_workload }} classes</td><td class="actions"><a class="button secondary small-button" href="{{ url_for('faculty_timetable', faculty_id=person.id) }}">Timetable</a><a class="button secondary small-button" href="{{ url_for('faculty_edit', faculty_id=person.id) }}">Edit</a><form method="post" action="{{ url_for('faculty_delete', faculty_id=person.id) }}" data-confirm="Delete {{ person.name }}?"><button class="button danger small-button" type="submit">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No faculty records yet.</p>{% endif %}
 </section>
 {% endblock %}

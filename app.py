@@ -1,18 +1,22 @@
 import os
+import sqlite3
 from datetime import datetime
 from functools import wraps
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import (
     DAYS,
     SLOT_LABELS,
+    add_classroom_booking,
     add_faculty,
     add_group,
     add_room,
     add_subject,
     delete_record,
+    delete_classroom_booking,
+    get_classroom_bookings,
     get_connection,
     get_faculty,
     get_groups,
@@ -41,15 +45,19 @@ def login_required(view):
 
 
 def dashboard_data():
+    today = DAYS[datetime.now().weekday()] if datetime.now().weekday() < 5 else ""
     with get_connection() as db:
         counts = {
             "classrooms": db.execute("SELECT COUNT(*) FROM classrooms").fetchone()[0],
             "faculty": db.execute("SELECT COUNT(*) FROM faculty").fetchone()[0],
             "subjects": db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0],
             "groups": db.execute("SELECT COUNT(*) FROM student_groups").fetchone()[0],
-            "scheduled": db.execute(
+            "students": db.execute(
+                "SELECT COALESCE(SUM(student_count), 0) FROM student_groups"
+            ).fetchone()[0],
+            "scheduled_today": db.execute(
                 "SELECT COUNT(*) FROM timetable WHERE day = ?",
-                (DAYS[datetime.now().weekday()] if datetime.now().weekday() < 5 else "",),
+                (today,),
             ).fetchone()[0],
             "available_rooms": db.execute(
                 "SELECT COUNT(*) FROM classrooms WHERE available = 1"
@@ -101,6 +109,7 @@ def student_view():
     )
     grid = {(day, slot): [] for day in DAYS for slot in range(len(SLOT_LABELS))}
     class_count = 0
+    latest_update = None
     if selected_group:
         with get_connection() as db:
             classes = db.execute(
@@ -112,6 +121,11 @@ def student_view():
                    WHERE t.group_id=? ORDER BY t.slot_index, t.day""",
                 (selected_group["id"],),
             ).fetchall()
+            latest_update = db.execute(
+                """SELECT created_at FROM activity_log
+                   WHERE activity LIKE 'Generated timetable%'
+                   ORDER BY id DESC LIMIT 1"""
+            ).fetchone()
         for item in classes:
             grid[(item["day"], item["slot_index"])].append(item)
         class_count = len(classes)
@@ -119,6 +133,7 @@ def student_view():
         "student.html", groups=groups, selected_group=selected_group,
         group_not_found=requested_group_id is not None and selected_group is None,
         days=DAYS, slots=SLOT_LABELS, grid=grid, class_count=class_count,
+        latest_update=latest_update,
     )
 
 
@@ -142,16 +157,13 @@ def dashboard():
     )
 
 
-def _form_days():
-    return [day for day in DAYS if day in request.form.getlist("availability")]
-
-
 def _form_faculty():
     return {
         "faculty_code": request.form.get("faculty_code", "").strip(),
         "name": request.form.get("name", "").strip(),
         "department": request.form.get("department", "").strip(),
-        "availability": _form_days(),
+        "availability": request.form.getlist("availability"),
+        "preferred_periods": request.form.getlist("preferred_periods"),
     }
 
 
@@ -165,7 +177,9 @@ def faculty():
         except ValueError as exc:
             flash(str(exc), "error")
         return redirect(url_for("faculty"))
-    return render_template("faculty.html", faculty=get_faculty(), days=DAYS)
+    return render_template(
+        "faculty.html", faculty=get_faculty(), days=DAYS, slots=SLOT_LABELS
+    )
 
 
 @app.route("/faculty/<int:faculty_id>/edit", methods=["GET", "POST"])
@@ -181,15 +195,26 @@ def faculty_edit(faculty_id):
     with get_connection() as db:
         member = db.execute("SELECT * FROM faculty WHERE id=?", (faculty_id,)).fetchone()
         availability = db.execute(
-            "SELECT DISTINCT day FROM faculty_availability WHERE faculty_id=?", (faculty_id,)
+            "SELECT day, slot_index FROM faculty_availability WHERE faculty_id=?",
+            (faculty_id,),
+        ).fetchall()
+        preferences = db.execute(
+            "SELECT day, slot_index FROM faculty_preferences WHERE faculty_id=?",
+            (faculty_id,),
         ).fetchall()
     if not member:
         flash("Faculty member not found.", "error")
         return redirect(url_for("faculty"))
-    selected_days = [row["day"] for row in availability]
+    selected_availability = [
+        f"{row['day']}:{row['slot_index']}" for row in availability
+    ]
+    selected_preferences = [
+        f"{row['day']}:{row['slot_index']}" for row in preferences
+    ]
     return render_template(
-        "faculty.html", faculty=get_faculty(), days=DAYS, editing=member,
-        selected_days=selected_days,
+        "faculty.html", faculty=get_faculty(), days=DAYS, slots=SLOT_LABELS,
+        editing=member, selected_availability=selected_availability,
+        selected_preferences=selected_preferences,
     )
 
 
@@ -202,6 +227,29 @@ def faculty_delete(faculty_id):
     except ValueError as exc:
         flash(str(exc), "error")
     return redirect(url_for("faculty"))
+
+
+@app.route("/faculty/<int:faculty_id>/timetable")
+@login_required
+def faculty_timetable(faculty_id):
+    with get_connection() as db:
+        person = db.execute("SELECT * FROM faculty WHERE id=?", (faculty_id,)).fetchone()
+        if not person:
+            flash("Faculty member not found.", "error")
+            return redirect(url_for("faculty"))
+        classes = db.execute(
+            """SELECT t.day, t.slot_index, s.code AS subject_code, s.name AS subject_name,
+                      c.room_number, g.name AS group_name
+               FROM timetable t JOIN subjects s ON s.id=t.subject_id
+               JOIN classrooms c ON c.id=t.classroom_id
+               JOIN student_groups g ON g.id=t.group_id
+               WHERE t.faculty_id=? ORDER BY t.day, t.slot_index""",
+            (faculty_id,),
+        ).fetchall()
+    return render_template(
+        "faculty_timetable.html", person=person, classes=classes,
+        days=DAYS, slots=SLOT_LABELS,
+    )
 
 
 @app.route("/subjects", methods=["GET", "POST"])
@@ -259,7 +307,10 @@ def classrooms():
     rooms = get_classroom_records()
     readings = _monitoring_readings(rooms)
     occupancy = {item["room"]["id"]: item["occupancy"] for item in readings}
-    return render_template("classrooms.html", classrooms=rooms, simulated_occupancy=occupancy)
+    return render_template(
+        "classrooms.html", classrooms=rooms, simulated_occupancy=occupancy,
+        days=DAYS, slots=SLOT_LABELS,
+    )
 
 
 def get_classroom_records():
@@ -268,9 +319,14 @@ def get_classroom_records():
         counts = db.execute(
             "SELECT classroom_id, COUNT(*) AS scheduled_count FROM timetable GROUP BY classroom_id"
         ).fetchall()
+    bookings = get_classroom_bookings()
     scheduled = {row["classroom_id"]: row["scheduled_count"] for row in counts}
+    bookings_by_room = {}
+    for booking in bookings:
+        bookings_by_room.setdefault(booking["classroom_id"], []).append(booking)
     for room in rooms:
         room["scheduled_count"] = scheduled.get(room["id"], 0)
+        room["bookings"] = bookings_by_room.get(room["id"], [])
     return rooms
 
 
@@ -284,8 +340,7 @@ def room_edit(room_id):
             return redirect(url_for("classrooms"))
         except ValueError as exc:
             flash(str(exc), "error")
-    with get_connection() as db:
-        editing = db.execute("SELECT * FROM classrooms WHERE id=?", (room_id,)).fetchone()
+    editing = next((room for room in get_rooms() if room["id"] == room_id), None)
     if not editing:
         flash("Classroom not found.", "error")
         return redirect(url_for("classrooms"))
@@ -293,7 +348,8 @@ def room_edit(room_id):
     readings = _monitoring_readings(rooms)
     occupancy = {item["room"]["id"]: item["occupancy"] for item in readings}
     return render_template(
-        "classrooms.html", classrooms=rooms, simulated_occupancy=occupancy, editing=editing
+        "classrooms.html", classrooms=rooms, simulated_occupancy=occupancy,
+        editing=editing, days=DAYS, slots=SLOT_LABELS,
     )
 
 
@@ -303,6 +359,28 @@ def room_delete(room_id):
     try:
         delete_record("classrooms", room_id)
         flash("Classroom deleted.", "success")
+    except ValueError as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("classrooms"))
+
+
+@app.route("/classrooms/<int:room_id>/bookings", methods=["POST"])
+@login_required
+def room_booking_add(room_id):
+    try:
+        add_classroom_booking(room_id, request.form)
+        flash("Classroom booking added.", "success")
+    except ValueError as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("classrooms"))
+
+
+@app.route("/classroom-bookings/<int:booking_id>/delete", methods=["POST"])
+@login_required
+def room_booking_delete(booking_id):
+    try:
+        delete_classroom_booking(booking_id)
+        flash("Classroom booking cancelled.", "success")
     except ValueError as exc:
         flash(str(exc), "error")
     return redirect(url_for("classrooms"))
@@ -393,6 +471,30 @@ def timetable():
     )
 
 
+@app.route("/generate-timetable", methods=["GET", "POST"])
+@login_required
+def generate_timetable():
+    if request.method == "POST":
+        try:
+            count = generate_schedule()
+            flash(f"Timetable generated successfully with {count} classes.", "success")
+            return redirect(url_for("timetable"))
+        except SchedulingError as exc:
+            flash(str(exc), "error")
+    with get_connection() as db:
+        counts = {
+            "faculty": db.execute("SELECT COUNT(*) FROM faculty").fetchone()[0],
+            "subjects": db.execute("SELECT COUNT(*) FROM subjects").fetchone()[0],
+            "groups": db.execute("SELECT COUNT(*) FROM student_groups").fetchone()[0],
+            "rooms": db.execute(
+                "SELECT COUNT(*) FROM classrooms WHERE available=1"
+            ).fetchone()[0],
+            "classes": db.execute("SELECT COUNT(*) FROM timetable").fetchone()[0],
+            "bookings": db.execute("SELECT COUNT(*) FROM classroom_bookings").fetchone()[0],
+        }
+    return render_template("generate_timetable.html", counts=counts)
+
+
 @app.route("/smart-classroom", methods=["GET", "POST"])
 @login_required
 def smart_classroom():
@@ -445,12 +547,70 @@ def reports():
         ).fetchall()
         lecture_count = db.execute("SELECT COUNT(*) FROM timetable").fetchone()[0]
         available_rooms = db.execute("SELECT COUNT(*) FROM classrooms WHERE available=1").fetchone()[0]
+        booked_slots = db.execute(
+            """SELECT COUNT(*) FROM classroom_bookings b
+               JOIN classrooms c ON c.id=b.classroom_id WHERE c.available=1"""
+        ).fetchone()[0]
+        scheduled_slots = db.execute(
+            """SELECT COUNT(*) FROM timetable t
+               JOIN classrooms c ON c.id=t.classroom_id WHERE c.available=1"""
+        ).fetchone()[0]
+    available_slots = max(
+        0, available_rooms * len(DAYS) * len(SLOT_LABELS) - booked_slots - scheduled_slots
+    )
     max_lectures = max([row["lectures"] for row in room_rows] or [1]) or 1
     max_workload = max([row["lectures"] for row in faculty_rows] or [1]) or 1
     return render_template(
         "reports.html", rooms=room_rows, faculty=faculty_rows, lecture_count=lecture_count,
         available_rooms=available_rooms, max_lectures=max_lectures, max_workload=max_workload,
+        available_slots=available_slots,
+        weekly_slot_capacity=len(DAYS) * len(SLOT_LABELS),
     )
+
+
+@app.route("/settings", methods=["GET", "POST"])
+@login_required
+def settings():
+    with get_connection() as db:
+        admin = db.execute(
+            "SELECT id, username, password_hash FROM admins WHERE id=?",
+            (session["admin_id"],),
+        ).fetchone()
+    if not admin:
+        session.clear()
+        return redirect(url_for("login"))
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        current_password = request.form.get("current_password", "")
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        if not username:
+            flash("Username is required.", "error")
+        elif not check_password_hash(admin["password_hash"], current_password):
+            flash("Current password is incorrect.", "error")
+        elif new_password and len(new_password) < 8:
+            flash("New password must be at least 8 characters.", "error")
+        elif new_password and new_password != confirm_password:
+            flash("New password and confirmation do not match.", "error")
+        else:
+            try:
+                password_hash = (
+                    generate_password_hash(new_password)
+                    if new_password else admin["password_hash"]
+                )
+                with get_connection() as db:
+                    db.execute(
+                        "UPDATE admins SET username=?,password_hash=? WHERE id=?",
+                        (username, password_hash, admin["id"]),
+                    )
+                    db.commit()
+                flash("Account settings updated.", "success")
+                return redirect(url_for("settings"))
+            except sqlite3.IntegrityError:
+                flash("That username is already in use.", "error")
+        admin = dict(admin)
+        admin["username"] = username or admin["username"]
+    return render_template("settings.html", admin={"username": admin["username"]})
 
 
 with app.app_context():

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}{% block breadcrumb %}Settings{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Settings</h1><p>Update the administrator sign-in details.</p></div></div>
+<section class="form-area">
+  <h2>Administrator account</h2>
+  <form method="post" class="form-stack">
+    <label>Username<input name="username" required autocomplete="username" value="{{ admin.username }}"></label>
+    <label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label>
+    <label>New password <span class="muted-inline">(optional)</span><input type="password" name="new_password" autocomplete="new-password" minlength="8"></label>
+    <label>Confirm new password<input type="password" name="confirm_password" autocomplete="new-password"></label>
+    <p class="table-note">Leave both new-password fields blank to keep the current password.</p>
+    <div class="form-actions"><button class="button primary" type="submit">Save settings</button></div>
+  </form>
+</section>
+{% endblock %}

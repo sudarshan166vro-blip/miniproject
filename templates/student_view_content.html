@@ -14,6 +14,7 @@
 {% if group_not_found %}
 <p class="flash error" role="alert">That student group could not be found. Select a group from the list.</p>
 {% elif selected_group %}
+<p class="notice"><strong>{{ selected_group.name }}</strong> | {{ selected_group.department }}, Semester {{ selected_group.semester }}, Section {{ selected_group.section }} | {{ selected_group.student_count }} students{% if latest_update %}<br>Timetable last generated {{ latest_update.created_at }}{% endif %}</p>
 <section class="content-section">
   <div class="timetable-tools">
     <h2>{{ selected_group.name }} <span class="record-count">{{ class_count }} classes this week</span></h2>

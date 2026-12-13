@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Generate timetable{% endblock %}{% block breadcrumb %}Generate timetable{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Generate timetable</h1><p>Build a weekly schedule from the current faculty, subjects, groups, classrooms and bookings.</p></div></div>
+<section class="content-section">
+  <div class="section-heading"><h2>Scheduling inputs</h2></div>
+  <dl class="summary-list scheduler-summary">
+    <div><dt>Faculty</dt><dd>{{ counts.faculty }}</dd></div>
+    <div><dt>Subjects</dt><dd>{{ counts.subjects }}</dd></div>
+    <div><dt>Student groups</dt><dd>{{ counts.groups }}</dd></div>
+    <div><dt>Available classrooms</dt><dd>{{ counts.rooms }}</dd></div>
+    <div><dt>Existing scheduled classes</dt><dd>{{ counts.classes }}</dd></div>
+    <div><dt>Classroom bookings</dt><dd>{{ counts.bookings }}</dd></div>
+  </dl>
+</section>
+<section class="content-section schedule-rules">
+  <h2>Scheduling constraints</h2>
+  <ul>
+    <li>Prevent faculty, classroom and student-group conflicts.</li>
+    <li>Respect faculty period availability, room capacity and classroom bookings.</li>
+    <li>Schedule each subject’s required weekly lectures for matching groups.</li>
+    <li>Prefer faculty-selected periods and balance workload while reducing consecutive classes and group gaps.</li>
+  </ul>
+  <p>If no valid schedule exists, the current timetable is kept and a clear conflict message is shown.</p>
+  <form method="post" class="form-actions" data-confirm="Generate a new timetable? This replaces the existing schedule.">
+    <button class="button primary" type="submit">Generate timetable</button>
+    <a class="button secondary" href="{{ url_for('timetable') }}">View timetable</a>
+  </form>
+</section>
+{% endblock %}

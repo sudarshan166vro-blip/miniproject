@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Timetable{% endblock %}{% block breadcrumb %}Timetable{% endblock %}
 {% block content %}
-<div class="page-heading"><div><h1>Timetable</h1><p>Generate and review the weekly class schedule.</p></div><form method="post" class="generate-form" data-confirm="Generate a new timetable? This replaces the existing schedule."><button class="button primary" type="submit">Generate timetable</button></form></div>
+<div class="page-heading"><div><h1>Timetable</h1><p>Review and filter the weekly class schedule.</p></div><a class="button primary" href="{{ url_for('generate_timetable') }}">Generate timetable</a></div>
 <section class="content-section schedule-rules">
   <h2>Scheduling rules</h2>
   <p>A faculty member, classroom and student group can each have only one class per time slot. Room capacity and faculty weekday availability are checked. Each subject is limited to one lecture per group per day.</p>

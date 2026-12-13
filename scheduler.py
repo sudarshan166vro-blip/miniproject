@@ -15,11 +15,24 @@ def generate_schedule():
         faculty_availability = db.execute(
             "SELECT faculty_id, day, slot_index FROM faculty_availability"
         ).fetchall()
+        faculty_preferences = db.execute(
+            "SELECT faculty_id, day, slot_index FROM faculty_preferences"
+        ).fetchall()
+        bookings = db.execute(
+            "SELECT classroom_id, day, slot_index FROM classroom_bookings"
+        ).fetchall()
     if not subjects or not groups or not rooms:
         raise SchedulingError("Add at least one subject, student group, and available classroom before generating.")
     available = defaultdict(set)
     for row in faculty_availability:
         available[row["faculty_id"]].add((row["day"], row["slot_index"]))
+    preferences = defaultdict(set)
+    for row in faculty_preferences:
+        preferences[row["faculty_id"]].add((row["day"], row["slot_index"]))
+    booked_rooms = {
+        (row["day"], row["slot_index"], row["classroom_id"])
+        for row in bookings
+    }
 
     jobs = []
     for group in groups:
@@ -48,7 +61,8 @@ def generate_schedule():
             if (day, slot) not in faculty_slots:
                 continue
             for room in rooms:
-                if room["capacity"] >= group["student_count"]:
+                if room["capacity"] >= group["student_count"] \
+                        and (day, slot, room["id"]) not in booked_rooms:
                     options.append((day, slot, room["id"]))
         candidates[job_index] = options
         if not options:
@@ -66,6 +80,7 @@ def generate_schedule():
     subject_day_counts = Counter()
     faculty_day_slots = defaultdict(list)
     group_day_slots = defaultdict(list)
+    faculty_loads = Counter()
     attempts = [0]
     max_attempts = 500000
 
@@ -77,7 +92,18 @@ def generate_schedule():
         group_slots = group_day_slots[(group["id"], day)]
         consecutive = sum(abs(slot - occupied) == 1 for occupied in faculty_slots)
         group_gap = min((abs(slot - occupied) for occupied in group_slots), default=0)
-        return same_subject_day * 12 + consecutive * 5 + group_gap * 0.15 + slot * 0.001
+        preferred_periods = preferences[faculty_id]
+        preference_penalty = (
+            0 if not preferred_periods or (day, slot) in preferred_periods else 4
+        )
+        return (
+            same_subject_day * 12
+            + consecutive * 5
+            + group_gap * 0.15
+            + faculty_loads[faculty_id] * 0.1
+            + preference_penalty
+            + slot * 0.001
+        )
 
     def place(position):
         if position == len(order):
@@ -104,12 +130,14 @@ def generate_schedule():
             subject_day_counts[subject_day_key] += 1
             faculty_day_slots[(faculty_id, day)].append(slot)
             group_day_slots[(group_id, day)].append(slot)
+            faculty_loads[faculty_id] += 1
             assignments[index] = (day, slot, room_id)
             if place(position + 1):
                 return True
             del assignments[index]
             faculty_day_slots[(faculty_id, day)].remove(slot)
             group_day_slots[(group_id, day)].remove(slot)
+            faculty_loads[faculty_id] -= 1
             subject_day_counts[subject_day_key] -= 1
             faculty_used.remove((slot_key, faculty_id))
             room_used.remove((slot_key, room_id))

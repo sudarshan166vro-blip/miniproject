@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Faculty timetable{% endblock %}{% block breadcrumb %}Faculty timetable{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{{ person.name }}</h1><p>{{ person.faculty_code }} | {{ person.department }} | Individual weekly timetable</p></div><button class="button secondary" type="button" data-print>Print timetable</button></div>
+<section class="content-section">
+  {% if classes %}<div class="table-wrap"><table><thead><tr><th>DAY</th><th>TIME</th><th>SUBJECT</th><th>STUDENT GROUP</th><th>CLASSROOM</th></tr></thead><tbody>{% for item in classes %}<tr><td>{{ item.day }}</td><td>{{ slots[item.slot_index] }}</td><td>{{ item.subject_code }} — {{ item.subject_name }}</td><td>{{ item.group_name }}</td><td>{{ item.room_number }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No classes are currently scheduled for this faculty member.</p>{% endif %}
+  <div class="form-actions no-print"><a class="button secondary" href="{{ url_for('faculty') }}">Back to faculty</a></div>
+</section>
+{% endblock %}

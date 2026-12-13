@@ -12,15 +12,18 @@
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="{{ url_for('dashboard') }}">Smart Classroom<span>Administration</span></a>
-    <nav>
+    <nav aria-label="Main navigation">
       <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
-      <a class="nav-link {% if request.endpoint in ['faculty','faculty_edit'] %}active{% endif %}" href="{{ url_for('faculty') }}">Faculty</a>
-      <a class="nav-link {% if request.endpoint in ['subjects','subject_edit'] %}active{% endif %}" href="{{ url_for('subjects') }}">Subjects</a>
-      <a class="nav-link {% if request.endpoint in ['classrooms','room_edit'] %}active{% endif %}" href="{{ url_for('classrooms') }}">Classrooms</a>
-      <a class="nav-link {% if request.endpoint in ['groups','group_edit'] %}active{% endif %}" href="{{ url_for('groups') }}">Student groups</a>
-      <a class="nav-link {% if request.endpoint == 'student_view' %}active{% endif %}" href="{{ url_for('student_view') }}">Student view</a>
       <a class="nav-link {% if request.endpoint == 'timetable' %}active{% endif %}" href="{{ url_for('timetable') }}">Timetable</a>
+      <a class="nav-link {% if request.endpoint == 'generate_timetable' %}active{% endif %}" href="{{ url_for('generate_timetable') }}">Generate timetable</a>
+      <a class="nav-link {% if request.endpoint in ['classrooms','room_edit','room_booking_add','room_booking_delete'] %}active{% endif %}" href="{{ url_for('classrooms') }}">Classrooms</a>
+      <a class="nav-link {% if request.endpoint in ['faculty','faculty_edit','faculty_delete','faculty_timetable'] %}active{% endif %}" href="{{ url_for('faculty') }}">Faculty</a>
+      <a class="nav-link {% if request.endpoint in ['subjects','subject_edit'] %}active{% endif %}" href="{{ url_for('subjects') }}">Subjects</a>
+      <a class="nav-link {% if request.endpoint in ['groups','group_edit'] %}active{% endif %}" href="{{ url_for('groups') }}">Student groups</a>
+      <a class="nav-link {% if request.endpoint == 'student_view' %}active{% endif %}" href="{{ url_for('student_view') }}">Student portal</a>
+      <a class="nav-link {% if request.endpoint == 'smart_classroom' %}active{% endif %}" href="{{ url_for('smart_classroom') }}">Smart classroom</a>
       <a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}">Reports</a>
+      <a class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}" href="{{ url_for('settings') }}">Settings</a>
     </nav>
     <div class="sidebar-account"><span>{{ session.get('admin_name', 'Administrator') }}</span><a href="{{ url_for('logout') }}">Sign out</a></div>
   </aside>
