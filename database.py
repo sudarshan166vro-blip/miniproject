@@ -5,7 +5,11 @@ from contextlib import contextmanager
 
 from werkzeug.security import generate_password_hash
 
-DATABASE = os.path.join(os.path.dirname(__file__), "classroom_scheduler.db")
+DATABASE = os.environ.get(
+    "DATABASE_PATH",
+    os.path.join(os.path.dirname(__file__), "classroom_scheduler.db"),
+)
+os.makedirs(os.path.dirname(os.path.abspath(DATABASE)), exist_ok=True)
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 SLOT_LABELS = ["09:00 - 10:00", "10:00 - 11:00", "11:15 - 12:15",
                "12:15 - 13:15", "14:00 - 15:00", "15:00 - 16:00"]
@@ -69,9 +73,11 @@ def init_db():
             """
         )
         if db.execute("SELECT COUNT(*) FROM admins").fetchone()[0] == 0:
+            username = os.environ.get("ADMIN_USERNAME", "admin")
+            password = os.environ.get("ADMIN_PASSWORD", "admin123")
             db.execute(
                 "INSERT INTO admins(username,password_hash,name) VALUES(?,?,?)",
-                ("admin", generate_password_hash("admin123"), "College Administrator"),
+                (username, generate_password_hash(password), "College Administrator"),
             )
         if db.execute("SELECT COUNT(*) FROM faculty").fetchone()[0] == 0:
             _seed_data(db)

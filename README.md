@@ -26,6 +26,28 @@ Demo login: **admin** / **admin123**.
 
 The SQLite database (`classroom_scheduler.db`) is created beside `app.py` with sample records on first run. Delete that file only if you want to reset the demo data. Set the `SECRET_KEY` environment variable before deployment; the built-in key is for local demonstration only.
 
+## Deploy on Render
+
+1. Push this project to a GitHub repository. Make sure `app.py`, `database.py`, `scheduler.py`, `requirements.txt`, `templates/`, and `static/` are at the repository root. Do not commit the local SQLite database or `.env` file.
+2. In Render, choose **New → Web Service** and connect the repository.
+3. Use these service settings:
+
+   - **Language:** Python 3
+   - **Build command:** `pip install -r requirements.txt`
+   - **Start command:** `gunicorn app:app`
+
+4. Add a persistent disk to the web service. Set its mount path to `/var/data`. SQLite files stored outside the disk are ephemeral and can be lost when the service restarts or deploys. Render persistent disks require a paid web service and support only one service instance; keep this SQLite app at one instance.
+5. Before the first deploy, add these environment variables in Render:
+
+   - `DATABASE_PATH` = `/var/data/classroom_scheduler.db`
+   - `SECRET_KEY` = a long random value (generate one locally with `python -c "import secrets; print(secrets.token_hex(32))"`)
+   - `ADMIN_USERNAME` = your chosen admin username
+   - `ADMIN_PASSWORD` = a strong password of your choice
+
+   Admin credentials are read when the database is first created. Set them before the first start; changing these variables later does not change an existing admin account.
+
+6. Deploy. On the first start, the app creates and seeds the SQLite database on the persistent disk. Sign in with the admin credentials you configured, then generate the timetable from the Timetable page. The student view is available at `/student`.
+
 The provided course list and faculty names are loaded into the demo records. Faculty IDs and weekday availability use the app's existing demo defaults. B1/B2 student counts are carried over from the earlier demo records (48 and 42); confirm these values before relying on generated room-capacity assignments. For lab subjects, the first-listed instructor is assigned as the scheduling lead; other named faculty are present in the faculty directory.
 
 Students can open `/student` to select their group and view or print its read-only weekly timetable. This demo view does not require a student account.
