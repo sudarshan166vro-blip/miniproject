@@ -91,7 +91,14 @@ def login():
             flash("Welcome back. You are signed in.", "success")
             return redirect(url_for("dashboard"))
         flash("That username or password was not recognized.", "error")
-    return render_template("login.html")
+    with get_connection() as db:
+        demo_admin = db.execute(
+            "SELECT password_hash FROM admins WHERE username='admin'"
+        ).fetchone()
+    show_demo_credentials = bool(
+        demo_admin and check_password_hash(demo_admin["password_hash"], "admin123")
+    )
+    return render_template("login.html", show_demo_credentials=show_demo_credentials)
 
 
 @app.route("/logout")

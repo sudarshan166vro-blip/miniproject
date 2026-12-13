@@ -12,7 +12,7 @@
         <label>Password<input type="password" name="password" autocomplete="current-password" required placeholder="Enter your password"></label>
         <button class="button primary full" type="submit">Sign in</button>
       </form>
-      <div class="demo-credentials"><b>Demo account</b><p>Username: <strong>admin</strong><br>Password: <strong>admin123</strong></p></div>
+      {% if show_demo_credentials %}<div class="demo-credentials"><b>Demo account</b><p>Username: <strong>admin</strong><br>Password: <strong>admin123</strong></p></div>{% endif %}
       <p class="student-link">Student? <a href="{{ url_for('student_view') }}">View your group timetable</a></p>
   </section>
 </main>
