@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Subjects{% endblock %}{% block breadcrumb %}Subjects{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Subjects</h1><p>Course assignments and weekly lecture requirements.</p></div></div>
+<details class="form-disclosure" id="subject-form" {% if editing %}open{% endif %}><summary class="button primary">{{ 'Edit subject record' if editing else 'Add subject' }}</summary>
+  <section class="form-area"><h2>{{ 'Edit subject' if editing else 'New subject' }}</h2>
+    <form method="post" action="{{ url_for('subject_edit', subject_id=editing.id) if editing else url_for('subjects') }}" class="form-stack">
+      <label>Subject code<input name="code" required value="{{ editing.code if editing else '' }}" placeholder="e.g. CS105"></label>
+      <label>Subject name<input name="name" required value="{{ editing.name if editing else '' }}" placeholder="Course title"></label>
+      <label>Assigned faculty<select name="faculty_id" required><option value="">Select faculty</option>{% for person in faculty %}<option value="{{ person.id }}" {% if editing and editing.faculty_id == person.id %}selected{% endif %}>{{ person.name }} — {{ person.department }}</option>{% endfor %}</select></label>
+      <div class="form-row"><label>Department<input name="department" required value="{{ editing.department if editing else '' }}" placeholder="Department"></label><label>Semester<input name="semester" type="number" min="1" max="12" required value="{{ editing.semester if editing else '1' }}"></label></div>
+      <label>Weekly lectures<input name="weekly_lectures" type="number" min="1" max="30" required value="{{ editing.weekly_lectures if editing else '3' }}"></label>
+      <div class="form-actions"><button class="button primary" type="submit">{{ 'Save changes' if editing else 'Add subject' }}</button>{% if editing %}<a class="button secondary" href="{{ url_for('subjects') }}">Cancel</a>{% endif %}</div>
+    </form>
+  </section>
+</details>
+<section class="content-section">
+  <div class="section-heading"><h2>Subject records <span class="record-count">{{ subjects|length }}</span></h2></div>
+  <p class="table-note">The assigned faculty member is the scheduling lead. Other instructors supplied for the labs are listed in Faculty.</p>
+  {% if subjects %}<div class="table-wrap"><table><thead><tr><th>SUBJECT CODE</th><th>SUBJECT NAME</th><th>FACULTY</th><th>DEPARTMENT</th><th>SEMESTER</th><th>WEEKLY LECTURES</th><th>ACTIONS</th></tr></thead><tbody>{% for item in subjects %}<tr><td>{{ item.code }}</td><td>{{ item.name }}</td><td>{{ item.faculty_name }}</td><td>{{ item.department }}</td><td>{{ item.semester }}</td><td>{{ item.weekly_lectures }}</td><td class="actions"><a class="button secondary small-button" href="{{ url_for('subject_edit', subject_id=item.id) }}">Edit</a><form method="post" action="{{ url_for('subject_delete', subject_id=item.id) }}" data-confirm="Delete {{ item.code }} and its timetable entries?"><button class="button danger small-button" type="submit">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No subjects have been added.</p>{% endif %}
+</section>
+{% endblock %}

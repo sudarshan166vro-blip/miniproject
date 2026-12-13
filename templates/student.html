@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Student timetable{% endblock %}
+{% block breadcrumb %}Student view{% endblock %}
+{% block content %}{% include "student_view_content.html" %}{% endblock %}
+{% block public_content %}
+<div class="student-public">
+  <header class="public-header">
+    <a class="public-brand" href="{{ url_for('student_view') }}">Smart Classroom Scheduler</a>
+    <a href="{{ url_for('login') }}">Administrator sign in</a>
+  </header>
+  <main class="student-container">{% include "student_view_content.html" %}</main>
+</div>
+{% endblock %}

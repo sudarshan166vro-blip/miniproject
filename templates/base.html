@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Smart Classroom{% endblock %} — Scheduler</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/script.js') }}"></script>
+</head>
+<body>
+{% if session.get('admin_id') %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}">Smart Classroom<span>Administration</span></a>
+    <nav>
+      <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a class="nav-link {% if request.endpoint in ['faculty','faculty_edit'] %}active{% endif %}" href="{{ url_for('faculty') }}">Faculty</a>
+      <a class="nav-link {% if request.endpoint in ['subjects','subject_edit'] %}active{% endif %}" href="{{ url_for('subjects') }}">Subjects</a>
+      <a class="nav-link {% if request.endpoint in ['classrooms','room_edit'] %}active{% endif %}" href="{{ url_for('classrooms') }}">Classrooms</a>
+      <a class="nav-link {% if request.endpoint in ['groups','group_edit'] %}active{% endif %}" href="{{ url_for('groups') }}">Student groups</a>
+      <a class="nav-link {% if request.endpoint == 'student_view' %}active{% endif %}" href="{{ url_for('student_view') }}">Student view</a>
+      <a class="nav-link {% if request.endpoint == 'timetable' %}active{% endif %}" href="{{ url_for('timetable') }}">Timetable</a>
+      <a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}">Reports</a>
+    </nav>
+    <div class="sidebar-account"><span>{{ session.get('admin_name', 'Administrator') }}</span><a href="{{ url_for('logout') }}">Sign out</a></div>
+  </aside>
+  <main class="main-content">
+    <header class="topbar"><button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">Menu</button><div class="breadcrumb">{% block breadcrumb %}Dashboard{% endblock %}</div><div class="top-date" data-today></div></header>
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack" role="status">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}<button type="button" class="flash-close" aria-label="Dismiss message">Dismiss</button></div>{% endfor %}</div>{% endif %}{% endwith %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</div>
+{% else %}{% block public_content %}{% endblock %}{% endif %}
+</body>
+</html>

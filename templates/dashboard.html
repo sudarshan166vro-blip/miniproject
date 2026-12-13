@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}{% block breadcrumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Dashboard</h1><p>College resources and today’s schedule.</p></div><a class="button primary" href="{{ url_for('timetable') }}">Open timetable</a></div>
+<dl class="summary-list">
+  <div><dt>Classrooms</dt><dd>{{ stats.classrooms }}</dd><small>{{ stats.available_rooms }} marked available</small></div>
+  <div><dt>Faculty</dt><dd>{{ stats.faculty }}</dd></div>
+  <div><dt>Subjects</dt><dd>{{ stats.subjects }}</dd></div>
+  <div><dt>Student groups</dt><dd>{{ stats.groups }}</dd></div>
+</dl>
+<section class="content-section">
+  <div class="section-heading"><h2>Today’s timetable</h2><a href="{{ url_for('timetable') }}">View timetable</a></div>
+  {% if today_classes %}<div class="table-wrap"><table><thead><tr><th>TIME</th><th>SUBJECT</th><th>GROUP</th><th>FACULTY</th><th>CLASSROOM</th></tr></thead><tbody>{% for item in today_classes %}<tr><td>{{ slots[item.slot_index] }}</td><td>{{ item.subject_name }}</td><td>{{ item.group_name }}</td><td>{{ item.faculty_name }}</td><td>{{ item.room_number }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No classes are scheduled for today.</p>{% endif %}
+</section>
+{% if recent %}<section class="content-section">
+  <div class="section-heading"><h2>Recent activity</h2></div>
+  <div class="table-wrap"><table><thead><tr><th>ACTIVITY</th><th>DATE</th></tr></thead><tbody>{% for item in recent %}<tr><td>{{ item.activity }}</td><td>{{ item.created_at }}</td></tr>{% endfor %}</tbody></table></div>
+</section>{% endif %}
+{% endblock %}

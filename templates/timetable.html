@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Timetable{% endblock %}{% block breadcrumb %}Timetable{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Timetable</h1><p>Generate and review the weekly class schedule.</p></div><form method="post" class="generate-form" data-confirm="Generate a new timetable? This replaces the existing schedule."><button class="button primary" type="submit">Generate timetable</button></form></div>
+<section class="content-section schedule-rules">
+  <h2>Scheduling rules</h2>
+  <p>A faculty member, classroom and student group can each have only one class per time slot. Room capacity and faculty weekday availability are checked. Each subject is limited to one lecture per group per day.</p>
+  <p>Generation distributes subject lectures across the week where possible. If the records cannot fit, the current timetable is kept and an error is shown.</p>
+</section>
+<section class="content-section">
+  <div class="timetable-tools"><h2>Weekly schedule <span class="record-count">{{ class_count }} of {{ total_class_count }} classes</span></h2>
+    <form method="get" class="filter-form"><label>Faculty<select name="faculty"><option value="">All faculty</option>{% for person in faculty %}<option value="{{ person.id }}" {% if selected.faculty|string == person.id|string %}selected{% endif %}>{{ person.name }}{% if person.subject_count == 0 %} (not assigned as lead){% endif %}</option>{% endfor %}</select></label><label>Classroom<select name="room"><option value="">All classrooms</option>{% for room in classrooms %}<option value="{{ room.id }}" {% if selected.room|string == room.id|string %}selected{% endif %}>{{ room.room_number }}</option>{% endfor %}</select></label><label>Student group<select name="group"><option value="">All groups</option>{% for group in groups %}<option value="{{ group.id }}" {% if selected.group|string == group.id|string %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select></label><button class="button secondary" type="submit">Apply filters</button><a class="button secondary" href="{{ url_for('timetable') }}">Clear</a></form>
+  </div>
+  {% if class_count %}<div class="table-wrap timetable-wrap"><table class="timetable"><thead><tr><th class="time-header">TIME</th>{% for day in days %}<th>{{ day }}</th>{% endfor %}</tr></thead><tbody>{% for slot in range(slots|length) %}<tr><th class="time-cell">{{ slots[slot] }}</th>{% for day in days %}<td>{% for item in grid[(day,slot)] %}<div class="class-card"><b>{{ item.subject_code }} — {{ item.subject_name }}</b><span>Faculty: {{ item.faculty_name }}</span><span>Room: {{ item.room_number }}</span><span>Group: {{ item.group_name }}</span></div>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="empty-inline">{% if selected.faculty or selected.room or selected.group %}{% if total_class_count %}No scheduled classes match this filter combination. There are {{ total_class_count }} classes in the full timetable. <a href="{{ url_for('timetable') }}">Clear filters</a> or choose a different combination.{% else %}No timetable has been generated yet. Add the required records, then select “Generate timetable”.{% endif %}{% else %}No timetable has been generated yet. Add the required records, then select “Generate timetable”.{% endif %}</p>{% endif %}
+  <div class="timetable-footer"><button class="button secondary" type="button" data-print>Print timetable</button></div>
+</section>
+{% endblock %}

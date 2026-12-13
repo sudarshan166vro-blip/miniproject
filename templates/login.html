@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Admin sign in{% endblock %}
+{% block public_content %}
+<main class="login-page">
+  <section class="login-form-wrap">
+      <a class="login-brand" href="{{ url_for('login') }}">Smart Classroom Scheduler</a>
+      <h1>Administrator sign in</h1>
+      <p class="muted">Enter your account details to continue.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+      <form method="post" class="form-stack">
+        <label>Username<input name="username" autocomplete="username" required placeholder="Enter your username"></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" required placeholder="Enter your password"></label>
+        <button class="button primary full" type="submit">Sign in</button>
+      </form>
+      <div class="demo-credentials"><b>Demo account</b><p>Username: <strong>admin</strong><br>Password: <strong>admin123</strong></p></div>
+      <p class="student-link">Student? <a href="{{ url_for('student_view') }}">View your group timetable</a></p>
+  </section>
+</main>
+{% endblock %}

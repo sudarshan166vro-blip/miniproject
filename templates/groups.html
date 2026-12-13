@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Student groups{% endblock %}{% block breadcrumb %}Student groups{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Student groups</h1><p>Groups by department, semester, section and size.</p></div></div>
+<details class="form-disclosure" id="group-form" {% if editing %}open{% endif %}><summary class="button primary">{{ 'Edit group record' if editing else 'Add student group' }}</summary>
+  <section class="form-area"><h2>{{ 'Edit student group' if editing else 'New student group' }}</h2>
+    <form method="post" action="{{ url_for('group_edit', group_id=editing.id) if editing else url_for('groups') }}" class="form-stack">
+      <label>Group name<input name="name" required value="{{ editing.name if editing else '' }}" placeholder="e.g. CS-S2-A"></label>
+      <label>Department<input name="department" required value="{{ editing.department if editing else '' }}" placeholder="Department name"></label>
+      <div class="form-row"><label>Semester<input name="semester" type="number" min="1" max="12" required value="{{ editing.semester if editing else '1' }}"></label><label>Section<input name="section" required value="{{ editing.section if editing else '' }}" placeholder="A"></label></div>
+      <label>Number of students<input name="student_count" type="number" min="1" required value="{{ editing.student_count if editing else '' }}" placeholder="e.g. 42"></label>
+      <div class="form-actions"><button class="button primary" type="submit">{{ 'Save changes' if editing else 'Add group' }}</button>{% if editing %}<a class="button secondary" href="{{ url_for('groups') }}">Cancel</a>{% endif %}</div>
+    </form>
+  </section>
+</details>
+<section class="content-section">
+  <div class="section-heading"><h2>Student group records <span class="record-count">{{ groups|length }}</span></h2></div>
+  <p class="table-note">B1 and B2 sizes were carried over from the previous demo records. Confirm or update these counts before using the timetable.</p>
+  {% if groups %}<div class="table-wrap"><table><thead><tr><th>GROUP</th><th>DEPARTMENT</th><th>SEMESTER</th><th>SECTION</th><th>STUDENTS</th><th>ACTIONS</th></tr></thead><tbody>{% for group in groups %}<tr><td>{{ group.name }}</td><td>{{ group.department }}</td><td>{{ group.semester }}</td><td>{{ group.section }}</td><td>{{ group.student_count }}</td><td class="actions"><a class="button secondary small-button" href="{{ url_for('group_edit', group_id=group.id) }}">Edit</a><form method="post" action="{{ url_for('group_delete', group_id=group.id) }}" data-confirm="Delete {{ group.name }} and its timetable entries?"><button class="button danger small-button" type="submit">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No student groups have been added.</p>{% endif %}
+</section>
+{% endblock %}

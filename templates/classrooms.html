@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Classrooms{% endblock %}{% block breadcrumb %}Classrooms{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Classrooms</h1><p>Rooms, seating capacity, facilities and scheduling availability.</p></div></div>
+<details class="form-disclosure" id="room-form" {% if editing %}open{% endif %}><summary class="button primary">{{ 'Edit classroom record' if editing else 'Add classroom' }}</summary>
+  <section class="form-area"><h2>{{ 'Edit classroom' if editing else 'New classroom' }}</h2>
+    <form method="post" action="{{ url_for('room_edit', room_id=editing.id) if editing else url_for('classrooms') }}" class="form-stack">
+      <label>Room number<input name="room_number" required value="{{ editing.room_number if editing else '' }}" placeholder="e.g. A-105"></label>
+      <label>Room capacity<input name="capacity" type="number" min="1" required value="{{ editing.capacity if editing else '' }}" placeholder="Number of seats"></label>
+      <fieldset class="availability-field"><legend>Facilities</legend><div class="check-grid facilities-checks">{% for facility in ['Projector','Smart Board','AC'] %}<label class="check-label"><input type="checkbox" name="facilities" value="{{ facility }}" {% if editing and facility in editing.facilities_list %}checked{% endif %}><span>{{ facility }}</span></label>{% endfor %}</div></fieldset>
+      <label class="switch-row"><span><b>Room available</b><small>Include this room in timetable generation</small></span><input type="checkbox" name="available" value="1" {% if not editing or editing.available %}checked{% endif %}><span class="switch"></span></label>
+      <div class="form-actions"><button class="button primary" type="submit">{{ 'Save changes' if editing else 'Add classroom' }}</button>{% if editing %}<a class="button secondary" href="{{ url_for('classrooms') }}">Cancel</a>{% endif %}</div>
+    </form>
+  </section>
+</details>
+<section class="content-section">
+  <div class="section-heading"><h2>Classroom records <span class="record-count">{{ classrooms|length }}</span></h2></div>
+  {% if classrooms %}<p class="table-note">Occupancy values are simulated and are not live sensor readings.</p><div class="table-wrap"><table><thead><tr><th>ROOM</th><th>CAPACITY</th><th>FACILITIES</th><th>SIMULATED OCCUPANCY</th><th>WEEKLY SCHEDULE</th><th>AVAILABILITY</th><th>ACTIONS</th></tr></thead><tbody>{% for room in classrooms %}<tr><td>{{ room.room_number }}</td><td>{{ room.capacity }} seats</td><td>{{ room.facilities_list|join(', ') if room.facilities_list else 'None listed' }}</td><td>{{ simulated_occupancy[room.id] }} / {{ room.capacity }}</td><td>{{ room.scheduled_count }} classes</td><td><span class="status-pill {{ 'available' if room.available else 'unavailable' }}">{{ 'Available' if room.available else 'Unavailable' }}</span></td><td class="actions"><a class="button secondary small-button" href="{{ url_for('room_edit', room_id=room.id) }}">Edit</a><form method="post" action="{{ url_for('room_delete', room_id=room.id) }}" data-confirm="Delete classroom {{ room.room_number }}?"><button class="button danger small-button" type="submit">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-inline">No classrooms have been registered.</p>{% endif %}
+</section>
+{% endblock %}

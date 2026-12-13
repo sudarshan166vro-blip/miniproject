@@ -1,0 +1,44 @@
+<div class="page-heading student-heading">
+  <div><h1>Student timetable</h1><p>Choose your student group to view its weekly classes.</p></div>
+  <form method="get" action="{{ url_for('student_view') }}" class="student-group-form">
+    <label for="student-group">Student group</label>
+    <select id="student-group" name="group" required>
+      <option value="">Select a group</option>
+      {% for group in groups %}
+      <option value="{{ group.id }}" {% if selected_group and selected_group.id == group.id %}selected{% endif %}>{{ group.name }} — {{ group.department }}, Semester {{ group.semester }}</option>
+      {% endfor %}
+    </select>
+    <button class="button primary" type="submit">View timetable</button>
+  </form>
+</div>
+{% if group_not_found %}
+<p class="flash error" role="alert">That student group could not be found. Select a group from the list.</p>
+{% elif selected_group %}
+<section class="content-section">
+  <div class="timetable-tools">
+    <h2>{{ selected_group.name }} <span class="record-count">{{ class_count }} classes this week</span></h2>
+  </div>
+  {% if class_count %}
+  <div class="table-wrap timetable-wrap">
+    <table class="timetable">
+      <thead><tr><th class="time-header">TIME</th>{% for day in days %}<th>{{ day }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for slot in range(slots|length) %}
+      <tr><th class="time-cell">{{ slots[slot] }}</th>
+        {% for day in days %}<td>{% for item in grid[(day,slot)] %}
+          <div class="class-card">
+            <b>{{ item.subject_code }} — {{ item.subject_name }}</b>
+            <span>Faculty: {{ item.faculty_name }}</span>
+            <span>Room: {{ item.room_number }}</span>
+          </div>
+        {% endfor %}</td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="timetable-footer"><button class="button secondary" type="button" data-print>Print timetable</button></div>
+  {% else %}
+  <p class="empty-inline">No timetable has been generated for this group yet.</p>
+  {% endif %}
+</section>
+{% elif not groups %}
+<p class="empty-inline">No student groups are set up yet. Contact the administrator.</p>
+{% endif %}
